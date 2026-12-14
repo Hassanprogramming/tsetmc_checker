@@ -76,6 +76,7 @@ TSETMC_BASE_URL = env.tsetmc_base_url
 TRADING_WEEKEND = frozenset(int(day) for day in env.trading_weekend.split(","))
 TRADING_SESSION_ENDS = env.trading_session_ends
 SNAPSHOT_RETENTION_DAYS = env.snapshot_retention_days
+RANKING_CACHE_TTL = env.ranking_cache_ttl
 CELERY_BROKER_URL = REDIS_URL
 CELERY_TIMEZONE = TIME_ZONE
 CELERY_ENABLE_UTC = True

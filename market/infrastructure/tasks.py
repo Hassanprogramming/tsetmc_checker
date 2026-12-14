@@ -13,7 +13,7 @@ from redis.exceptions import RedisError
 from structlog.contextvars import bound_contextvars
 
 from core.container import build_ingest, build_prune, build_reconcile
-from core.domain.errors import TransientProviderError
+from core.domain.errors import CacheUnavailable, TransientProviderError
 from market.infrastructure.lock import RedisLock
 
 logger = structlog.stdlib.get_logger(__name__)
@@ -48,7 +48,7 @@ async def run_locked(operation: Callable[[], Awaitable[object]]) -> object:
     reject_on_worker_lost=True,
     soft_time_limit=100,
     time_limit=120,
-    autoretry_for=(TransientProviderError, OperationalError, RedisError),
+    autoretry_for=(TransientProviderError, OperationalError, RedisError, CacheUnavailable),
     retry_backoff=True,
     retry_jitter=True,
     max_retries=3,

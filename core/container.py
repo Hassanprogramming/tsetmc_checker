@@ -13,12 +13,15 @@ from market.domain.protocols import (
     HolidayRepository,
     IndustryRepository,
     InstrumentRepository,
+    RankingCache,
+    RankingStrategy,
     SecurityTypeRepository,
     SnapshotRepository,
 )
 
 if TYPE_CHECKING:
     from market.application.ingest import IngestMarketData, PruneOldSnapshots, ReconcileDailyClosing
+    from market.application.rankings import ComputeRankings, GetRankings
     from market.domain.calendar import TradingCalendar
 
 
@@ -113,6 +116,7 @@ def build_ingest() -> "IngestMarketData":
         repos.holidays,
         SystemClock(),
         build_calendar(),
+        build_compute_rankings().execute,
     )
 
 
@@ -129,3 +133,24 @@ def build_prune() -> "PruneOldSnapshots":
     return PruneOldSnapshots(
         build_market_repositories().snapshots, build_calendar(), settings.SNAPSHOT_RETENTION_DAYS
     )
+
+
+def ranking_dependencies() -> tuple[list["RankingStrategy"], "RankingCache"]:
+    from market.infrastructure.cache import RedisRankingCache
+    from market.infrastructure.rankings import TopValueIndustries, TopValueSymbols, TopVolatility
+
+    return [TopValueSymbols(), TopValueIndustries(), TopVolatility()], RedisRankingCache(
+        settings.REDIS_URL, ttl=settings.RANKING_CACHE_TTL
+    )
+
+
+def build_compute_rankings() -> "ComputeRankings":
+    from market.application.rankings import ComputeRankings
+
+    return ComputeRankings(*ranking_dependencies())
+
+
+def build_get_rankings() -> "GetRankings":
+    from market.application.rankings import GetRankings
+
+    return GetRankings(*ranking_dependencies())

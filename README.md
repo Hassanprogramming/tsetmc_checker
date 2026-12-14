@@ -302,3 +302,13 @@ implementations enter scope.
   Tasks have 100/120-second soft/hard limits; failed batches can be retried
   idempotently. Repository calls are atomic individually; ingest is not a single
   database transaction. A ranking failure can be retried without duplicating data.
+- Rankings use the latest snapshot per active instrument: traded value per
+  symbol, summed traded value per industry, and volatility
+  `(high - low) / yesterday_close * 100`. Zero/null previous closes are excluded
+  from volatility. Ties use instrument ID / industry code. Each strategy uses
+  one SQL query, including latest-row selection; no quote history is summed twice.
+- All three rankings are published as one Redis version via MULTI/EXEC with a
+  pointer swap. TTL defaults to 60 seconds (`RANKING_CACHE_TTL`); Decimal values
+  serialize as strings. Cache misses compute/repopulate; cache failure still
+  permits database fallback. Metrics are deferred because prometheus-client
+  was not installed in the existing project environment.

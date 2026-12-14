@@ -23,3 +23,7 @@ class ProviderError(DomainError):
 
 class TransientProviderError(ProviderError):
     """A network failure or upstream server error can be retried."""
+
+
+class CacheUnavailable(DomainError):
+    """A cache operation failed transiently."""

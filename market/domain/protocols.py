@@ -1,6 +1,6 @@
 """Async persistence contracts; inputs and outputs are domain values only."""
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from datetime import date
 from typing import Protocol
 
@@ -10,10 +10,10 @@ from market.domain.entities import (
     Instrument,
     MarketSnapshot,
     MarketWatchRow,
-    RankingEntry,
     SecurityType,
     TradingHoliday,
 )
+from market.domain.rankings import RankingItem, RankingName
 from market.domain.values import DateRange, InstrumentFilters, Page, Pagination
 
 
@@ -99,5 +99,15 @@ class MarketDataProvider(Protocol):
 
 
 class RankingStrategy(Protocol):
-    def compute(self, snapshots: Sequence[MarketSnapshot]) -> list[RankingEntry]:
-        """Compute deterministic rankings from one latest snapshot per instrument."""
+    name: RankingName
+
+    async def compute(self, limit: int = 100) -> list[RankingItem]:
+        """Query deterministic rankings using one latest snapshot per active instrument."""
+
+
+class RankingCache(Protocol):
+    async def get(self, name: RankingName) -> list[RankingItem] | None:
+        """Return a published ranking or None on a miss."""
+
+    async def replace(self, rankings: Mapping[RankingName, Sequence[RankingItem]]) -> None:
+        """Atomically publish a complete version of all three rankings."""

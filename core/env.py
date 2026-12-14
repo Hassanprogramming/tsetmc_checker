@@ -32,6 +32,7 @@ class Environment(BaseSettings):
     snapshot_retention_days: int = Field(default=7, ge=1)
     trading_weekend: str = "3,4"
     trading_session_ends: dict[str, str] = {"300": "12:30", "305": "18:00"}
+    ranking_cache_ttl: int = Field(default=60, ge=1)
 
     @field_validator("trading_weekend")
     @classmethod
