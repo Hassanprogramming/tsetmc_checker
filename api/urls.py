@@ -3,7 +3,7 @@
 from django.conf import settings
 from ninja import NinjaAPI
 
-from api.auth import AsyncJWTAuth, protect_docs
+from api.auth import AsyncJWTAuth
 from api.errors import register_error_handlers
 from api.health import router as health_router
 from identity.api.router import router as identity_router
@@ -14,8 +14,8 @@ api = NinjaAPI(
     version="1.0.0",
     auth=AsyncJWTAuth(),
     # docs_decorator=protect_docs,
-    docs_url="/docs" if settings.DEBUG else None,
-    openapi_url="/openapi.json" if settings.DEBUG else None,
+    docs_url="/docs" if settings.API_DOCS_ENABLED else None,
+    openapi_url="/openapi.json" if settings.API_DOCS_ENABLED else None,
 )
 register_error_handlers(api)
 api.add_router("", health_router)

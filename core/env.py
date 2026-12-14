@@ -18,6 +18,7 @@ class Environment(BaseSettings):
     django_secret_key: SecretStr = SecretStr("")
     django_allowed_hosts: str = "localhost,127.0.0.1,[::1]"
     django_log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
+    api_docs_enabled: bool = False
     postgres_db: str = "arman_sarmaye"
     postgres_user: str = "arman"
     postgres_password: SecretStr = SecretStr("")

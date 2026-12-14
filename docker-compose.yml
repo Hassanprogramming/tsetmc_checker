@@ -1,64 +1,220 @@
 name: arman-sarmaye
 
+x-app-common: &app-common
+  build: .
+  image: arman-sarmaye:local
+
+  env_file:
+    - .env
+
+  environment:
+    DJANGO_SETTINGS_MODULE: core.settings.development
+    POSTGRES_HOST: db
+    POSTGRES_PORT: "5432"
+    REDIS_URL: redis://redis:6379/0
+
+  init: true
+  read_only: true
+
+  tmpfs:
+    - /tmp
+
+  security_opt:
+    - no-new-privileges:true
+
+  cap_drop:
+    - ALL
+
+  networks:
+    - backend
+
+
 services:
+
+  # ==========================================
+  # PostgreSQL
+  # ==========================================
+
   db:
     image: postgres:16-alpine
+
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-arman_sarmaye}
       POSTGRES_USER: ${POSTGRES_USER:-arman}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+
     volumes:
       - postgres_data:/var/lib/postgresql/data
+
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      test:
+        - CMD-SHELL
+        - 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"'
       interval: 5s
       timeout: 3s
       retries: 10
       start_period: 10s
+
     restart: unless-stopped
-    networks: [backend]
+
+    networks:
+      - backend
+
+
+  # ==========================================
+  # Redis
+  # ==========================================
 
   redis:
     image: redis:7-alpine
-    command: ["redis-server", "--appendonly", "yes"]
+
+    command:
+      - redis-server
+      - --appendonly
+      - "yes"
+
     volumes:
       - redis_data:/data
+
     healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
+      test:
+        - CMD
+        - redis-cli
+        - ping
       interval: 5s
       timeout: 3s
       retries: 10
-    restart: unless-stopped
-    networks: [backend]
 
-  api:
-    build: .
-    image: arman-sarmaye:local
-    env_file: .env
-    environment:
-      DJANGO_SETTINGS_MODULE: core.settings.production
-      POSTGRES_HOST: db
-      POSTGRES_PORT: "5432"
-      REDIS_URL: redis://redis:6379/0
-    expose: ["8000"]
+    restart: unless-stopped
+
+    networks:
+      - backend
+
+
+  # ==========================================
+  # Database migrations
+  # ==========================================
+
+  migrate:
+    <<: *app-common
+
+    command:
+      - python
+      - manage.py
+      - migrate
+      - --noinput
+
     depends_on:
       db:
         condition: service_healthy
       redis:
         condition: service_healthy
-    init: true
-    read_only: true
-    tmpfs:
-      - /tmp
-    security_opt:
-      - no-new-privileges:true
-    cap_drop: [ALL]
+
+    healthcheck:
+      disable: true
+
+    restart: "no"
+
+
+  # ==========================================
+  # Django Ninja API
+  # ==========================================
+
+  api:
+    <<: *app-common
+
+    command:
+      - gunicorn
+      - --config
+      - python:core.gunicorn
+      - core.asgi:application
+
+    expose:
+      - "8000"
+
+    ports:
+      - "127.0.0.1:8000:8000"
+
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+
     restart: unless-stopped
-    networks: [backend]
+
+
+  # ==========================================
+  # Celery Worker
+  # ==========================================
+
+  worker:
+    <<: *app-common
+
+    command:
+      - celery
+      - -A
+      - core.celery:app
+      - worker
+      - --loglevel=INFO
+      - --concurrency=2
+
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+
+    healthcheck:
+      disable: true
+
+    restart: unless-stopped
+
+    stop_grace_period: 60s
+
+
+  # ==========================================
+  # Celery Beat
+  # ==========================================
+
+  beat:
+    <<: *app-common
+
+    command:
+      - celery
+      - -A
+      - core.celery:app
+      - beat
+      - --loglevel=INFO
+      - --scheduler
+      - django_celery_beat.schedulers:DatabaseScheduler
+      - --pidfile=/tmp/celerybeat.pid
+      - --schedule=/tmp/celerybeat-schedule
+
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+      worker:
+        condition: service_started
+
+    healthcheck:
+      disable: true
+
+    restart: unless-stopped
+
 
 volumes:
   postgres_data:
   redis_data:
+
 
 networks:
   backend: {}

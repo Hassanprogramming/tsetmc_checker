@@ -1,12 +1,35 @@
 {
-  "_format_source": "Synthetic values in CDN GetMarketWatch wire format; field mapping verified against https://github.com/behnamhatami/stock/blob/master/crawler/helper.py; live CDN timed out during development.",
-  "trade_date": 20261214,
-  "staticData": [
-    {"type": "IndustrialGroup", "code": "27", "name": "فلزات اساسی"},
-    {"type": "SecurityType", "code": "300", "name": "سهام"}
-  ],
   "marketwatch": [
-    {"insCode": "46348559193224090", "cIsin": "IRO1FOLD0009", "lva": "فولاد", "lvc": "فولاد مبارکه اصفهان", "csv": "27 ", "yVal": 300, "dEven": 20261214, "pf": 100.25, "pmx": 120, "pmn": 90, "pDrCotVal": 115, "pClosing": 110, "py": 100, "qTotTran5J": 1000, "qTotCap": 110000, "zTotTran": 20, "flow": 1},
-    {"insCode": "35425587644337450", "cIsin": "IRO1MSMI0001", "lva": "فملی", "lvc": "ملی صنایع مس ایران", "csv": "27 ", "yVal": 300, "dEven": 20261214, "pf": 200, "pmx": 220, "pmn": 180, "pDrCotVal": 210, "pClosing": 205, "py": 200, "qTotTran5J": 2000, "qTotCap": 410000, "zTotTran": 30, "flow": 1}
-  ]
+    {
+      "insCode": "70160331666811226",
+      "insID": "IRO1SKER0001",
+      "lva": "سكرما",
+      "lvc": "سيمان كرمان",
+      "csv": "53 ",
+      "yVal": 300,
+      "flow": 1,
+      "pf": 176000.0,
+      "pmx": 178000.0,
+      "pmn": 175000.0,
+      "pdv": 177100.0,
+      "pcl": 177100.0,
+      "py": 175000.0,
+      "qtj": 812834.0,
+      "qtc": 143952901400.0,
+      "ztt": 120.0,
+      "dEven": 0
+    }
+  ],
+  "staticData": [
+    {
+      "id": 1,
+      "code": 53,
+      "type": "IndustrialGroup",
+      "name": "سيمان، آهك و گچ"
+    }
+  ],
+  "trade_dates": {
+    "1": 20261214,
+    "2": 20261214
+  }
 }

@@ -11,6 +11,7 @@ env = Environment()
 SECRET_KEY = env.django_secret_key.get_secret_value()
 DEBUG = False
 ALLOWED_HOSTS = env.allowed_hosts
+API_DOCS_ENABLED = env.api_docs_enabled
 INSTALLED_APPS = [
     "django.contrib.auth",
     "django.contrib.contenttypes",
