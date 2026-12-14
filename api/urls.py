@@ -13,7 +13,7 @@ api = NinjaAPI(
     title="Arman Sarmaye API",
     version="1.0.0",
     auth=AsyncJWTAuth(),
-    docs_decorator=protect_docs,
+    # docs_decorator=protect_docs,
     docs_url="/docs" if settings.DEBUG else None,
     openapi_url="/openapi.json" if settings.DEBUG else None,
 )
