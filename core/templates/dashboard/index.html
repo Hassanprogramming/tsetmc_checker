@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Arman Sarmaye | Market Operations</title>
+<meta name="claude:search" content="A JWT-protected market watch dashboard for a Tehran Stock Exchange service. Shows top symbols and industries by traded value, top price volatility, a searchable instruments table and per-symbol history. Runs on built-in demo data or against a live /api/v1 backend. Similar to a trading terminal or admin console.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#f4f5f8;--panel:#fff;--ink:#14171f;--mut:#6a7183;--line:#e3e6ee;--acc:#e8890c;--acc2:#2c8fb5;--up:#14966b;--dn:#d6403f;--sh:0 1px 2px rgba(20,23,31,.06),0 8px 24px rgba(20,23,31,.05)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0d1017;--panel:#151a24;--ink:#e8ebf2;--mut:#8b93a7;--line:#242b3a;--sh:0 1px 2px #0006,0 8px 24px #0004}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0d1017;--panel:#151a24;--ink:#e8ebf2;--mut:#8b93a7;--line:#242b3a;--sh:0 1px 2px #0006,0 8px 24px #0004}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*:before,*:after{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--panel);z-index:30}
+button,input,select{font:inherit;color:inherit}
+.hdr{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--panel);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:14px;padding:10px 20px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:-.01em}
+.logo i{width:26px;height:26px;border-radius:50%;border:4px solid var(--acc);border-right-color:var(--acc2);display:block}
+.logo small{display:block;font-weight:500;color:var(--mut);font-size:11px;margin-top:-2px}
+.sp{flex:1}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border:1px solid var(--line);border-radius:99px;font-size:12px;color:var(--mut);background:var(--bg)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--mut)}.ok .dot{background:var(--up);box-shadow:0 0 0 3px #14966b33}.bad .dot{background:var(--dn)}
+.btn{border:1px solid var(--line);background:var(--panel);padding:7px 12px;border-radius:9px;cursor:pointer;transition:.15s}
+.btn:hover{border-color:var(--acc)}.btn.pri{background:var(--acc);border-color:var(--acc);color:#1b1100;font-weight:600}
+main{max-width:1280px;margin:0 auto;padding:20px}
+.tabs{display:flex;gap:4px;margin-bottom:18px;border-bottom:1px solid var(--line)}
+.tab{padding:9px 16px;border:0;background:none;cursor:pointer;color:var(--mut);border-bottom:2px solid transparent;margin-bottom:-1px;font-weight:600}
+.tab[aria-selected=true]{color:var(--ink);border-color:var(--acc)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;margin-bottom:18px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--sh);padding:16px}
+.kpi b{display:block;font-size:24px;letter-spacing:-.02em;margin-top:2px}.kpi span{color:var(--mut);font-size:12px;text-transform:uppercase;letter-spacing:.06em}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px}
+h2{margin:0 0 12px;font-size:14px;display:flex;justify-content:space-between;align-items:center}
+h2 em{font-style:normal;color:var(--mut);font-weight:500;font-size:12px}
+.rk{display:grid;grid-template-columns:22px 1fr auto;gap:2px 10px;align-items:center;padding:7px 0;border-top:1px solid var(--line);cursor:default}
+.rk.clk{cursor:pointer}.rk.clk:hover .nm{color:var(--acc)}
+.rk:first-of-type{border-top:0}.n{color:var(--mut);font-variant-numeric:tabular-nums;font-size:12px}
+.nm{font-weight:600}.sub{color:var(--mut);font-size:12px}.v{font-variant-numeric:tabular-nums;font-weight:600;text-align:right}
+.bar{grid-column:2/4;height:5px;border-radius:9px;background:var(--bg);overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--acc),var(--acc2));border-radius:9px;transition:width .5s}
+.tools{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.tools input,.tools select{padding:8px 11px;border:1px solid var(--line);border-radius:9px;background:var(--panel);min-width:0}.tools input{flex:1;min-width:180px}
+.tw{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:760px}
+th{text-align:left;color:var(--mut);font-size:11px;text-transform:uppercase;letter-spacing:.06em;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:9px 10px;border-bottom:1px solid var(--line);white-space:nowrap}tr.r{cursor:pointer}tr.r:hover td{background:var(--bg)}
+.num{text-align:right;font-variant-numeric:tabular-nums}th.num{text-align:right}
+.up{color:var(--up)}.dn{color:var(--dn)}
+.tag{font-size:11px;padding:2px 8px;border-radius:99px;background:var(--bg);border:1px solid var(--line);color:var(--mut)}
+.pg{display:flex;justify-content:space-between;align-items:center;margin-top:12px;color:var(--mut);font-size:12px}
+.dr{position:fixed;inset:0 0 0 auto;width:min(480px,100%);background:var(--panel);border-left:1px solid var(--line);box-shadow:-20px 0 50px #0003;z-index:40;padding:calc(20px + env(safe-area-inset-top,0px)) 20px 20px;transform:translateX(105%);transition:.25s;overflow-y:auto}
+.dr.open{transform:none}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}.stats div{background:var(--bg);border-radius:10px;padding:10px}.stats span{display:block;color:var(--mut);font-size:11px;text-transform:uppercase}
+.login{max-width:400px;margin:9vh auto}.login label{display:block;font-size:12px;color:var(--mut);margin:12px 0 4px}
+.login input{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:var(--bg)}
+.login .row{display:flex;gap:10px;margin-top:18px}.login .row .btn{flex:1}
+.err{color:var(--dn);font-size:12px;min-height:18px;margin-top:10px}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:10px;z-index:60;font-size:13px}
+.sk{color:var(--mut);padding:30px;text-align:center}
+.dr select{padding:4px 8px;border:1px solid var(--line);border-radius:8px;background:var(--panel);font-size:12px}
+[hidden]{display:none!important}
+
+:root{--acc:#087f83;--acc2:#4c79d1;--bg:#edf2f6;--line:#dce4ec;--sh:0 4px 20px #142b4510} .hdr{padding:16px 28px}.logo i{border-radius:8px;transform:rotate(12deg)}main{max-width:1500px;padding:28px}.intro{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:24px}.intro h1{font-size:32px;letter-spacing:-1px;margin:4px 0}.intro small{color:var(--acc);font-weight:700;letter-spacing:.12em}.intro p{color:var(--mut);margin:4px 0}.card{padding:20px}.kpi{border-top:3px solid var(--acc)}.btn.pri{color:white}.grid3{grid-template-columns:repeat(3,minmax(0,1fr))}.rk{padding:12px 0}.tab{padding:12px 20px}button:disabled{opacity:.45;cursor:not-allowed}button:focus-visible,input:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--acc);outline-offset:3px}#notice{padding:12px;border:1px solid var(--dn);border-radius:10px;margin-bottom:14px;color:var(--dn);background:var(--panel)}.login{margin:8vh auto;width:calc(100% - 32px)}.dr{width:min(560px,100%)}@media(max-width:950px){.grid3{grid-template-columns:1fr}}@media(max-width:600px){main{padding:14px}.hdr{padding:12px}.intro h1{font-size:25px}.card{padding:12px}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi b{font-size:18px;overflow-wrap:anywhere}}@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="hdr">
+  <div class="logo"><i></i><div>Arman Sarmaye<small>Market operations / TSETMC</small></div></div>
+  <span class="sp"></span>
+  <span class="pill" id="mkt"></span><span class="pill" id="usr" hidden></span><span class="pill" id="mode"></span>
+  <span class="pill" id="health"><span class="dot"></span><span>health</span></span>
+  <span class="pill" id="cd" hidden></span>
+  <button class="btn" id="theme" title="Toggle theme">◐</button>
+  <button class="btn" id="out" hidden>Sign out</button>
+</header>
+
+<section class="login card" id="login">
+  <h2 style="font-size:18px;margin:0">Sign in</h2>
+  <div class="sub">JWT auth · access + refresh tokens</div>
+  <label for="u">Username</label><input id="u" autocomplete="username" placeholder="your Django user">
+  <label for="p">Password</label><input id="p" type="password" autocomplete="current-password">
+  <label for="b">API base URL</label><input id="b" value="/api/v1" readonly>
+  <div class="err" id="lerr"></div>
+  <div class="row"><button class="btn pri" id="go">Sign in to API</button><button class="btn" id="demo">Use demo data</button></div>
+  <p class="sub" style="margin-bottom:0">Demo mode simulates the backend locally, so the UI works with no server.</p>
+</section>
+
+<main id="app" hidden>
+  <div class="intro"><div><small>OPERATIONS / MARKET DATA</small><h1>Market intelligence</h1><p>Read-only market records and analytics</p></div><div><button class="btn" id="manual">Refresh now</button><p id="updated" role="status">Not loaded</p></div></div><div id="notice" role="alert" hidden></div><div class="tabs" role="tablist">
+    <button class="tab" role="tab" data-t="overview">Overview</button>
+    <button class="tab" role="tab" data-t="instruments">Instruments</button>
+  </div>
+  <div id="overview">
+    <div class="kpis" id="kpis"></div>
+    <div class="grid3">
+      <div class="card"><h2>Top symbols by value <em>traded value</em></h2><div id="r1"></div></div>
+      <div class="card"><h2>Top industries by value <em>sum of symbols</em></h2><div id="r2"></div></div>
+      <div class="card"><h2>Top volatility <em>(high − low) / prev close</em></h2><div id="r3"></div></div>
+    </div>
+  </div>
+  <div id="instruments" hidden>
+    <div class="card">
+      <div class="tools">
+        <input id="q" placeholder="Search symbol or name…" dir="auto">
+        <select id="fi"><option value="">All industries</option></select>
+        <select id="ft"><option value="">All security types</option></select>
+        <select id="ps" title="Rows per page"><option>15</option><option>30</option><option>50</option></select>
+        <button class="btn" id="csv">Export current page</button>
+      </div>
+      <div class="tw"><table><thead><tr><th>Symbol</th><th>Industry</th><th>Type</th><th class="num">Last</th><th class="num">Close</th><th class="num">Change</th><th class="num">Volume</th><th class="num">Value</th></tr></thead><tbody id="tb"></tbody></table></div>
+      <div class="pg"><span id="pinfo"></span><span><button class="btn" id="pv">‹ Prev</button> <button class="btn" id="nx">Next ›</button></span></div>
+    </div>
+  </div>
+</main>
+
+<aside hidden class="dr" id="dr" aria-label="Instrument detail">
+  <div style="display:flex;justify-content:space-between;align-items:start"><div><div class="nm" id="dh" style="font-size:20px" dir="auto"></div><div class="sub" id="ds" dir="auto"></div></div><button class="btn" id="dx">✕</button></div>
+  <div class="stats" id="dst"></div>
+  <h2>Closing price history <span><em id="dhr"></em> <select id="hr"><option value="30">30d</option><option value="90">90d</option><option value="365">1y</option></select></span></h2>
+  <div id="spark"></div>
+</aside>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+"use strict";
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const num=n=>n===null||n===undefined||n===""?NaN:Number(n);
+const nf=n=>Number.isFinite(num(n))?num(n).toLocaleString("en-US",{maximumFractionDigits:2}):"—";
+const pct=n=>Number.isFinite(num(n))?num(n).toFixed(2)+"%":"—";
+const ratio=(a,b)=>num(b)>0?num(a)/num(b)*100:NaN;
+const cp=n=>{n=num(n);if(!Number.isFinite(n))return "—";const a=Math.abs(n);return a>=1e12?(n/1e12).toFixed(2)+"T":a>=1e9?(n/1e9).toFixed(2)+"B":a>=1e6?(n/1e6).toFixed(1)+"M":nf(Math.round(n))};
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const S={mode:null,base:"/api/v1",tok:null,page:1,size:15,timer:null,cd:30,tab:"overview",q:"",ind:"",typ:""};
+
+/* ---------- theme ---------- */
+const root=document.documentElement;
+const sv=store.get("theme");if(sv)root.dataset.theme=sv;
+$("#theme").onclick=()=>{const d=root.dataset.theme?root.dataset.theme==="dark":matchMedia("(prefers-color-scheme:dark)").matches;root.dataset.theme=d?"light":"dark";store.set("theme",root.dataset.theme)};
+function toast(m){const t=$("#toast");t.textContent=m;t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>t.hidden=true,3200)}
+
+/* ---------- demo backend (mirrors the real /api/v1 contract) ---------- */
+const Demo=(()=>{
+  let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+  const IND=[[1,"Banks & Credit"],[2,"Petrochemicals"],[3,"Metals & Mining"],[4,"Automotive"],[5,"Pharmaceuticals"],[6,"Cement"],[7,"Oil Products"],[8,"Food"]];
+  const TYP=[[300,"Common stock"],[303,"Priority stock"],[305,"ETF"]];
+  const SYM=["فولاد","شپنا","وبملت","خودرو","شبندر","فملی","وتجارت","شتران","خساپا","کگل","پارسان","دارو","سمگا","فارس","کچاد","وغدیر","اخابر","تاپیکو","حکشتی","نوری","شسپا","خگستر","وپاسار","زاگرس","کروی","شکلر","غشهداب","میدکو","ومعادن","قهکمت","فخوز","ثشرق","سیمرغ","بپاس","فصبا","دی","شاروم","پتروماه","کماسه","همراه"];
+  let rows=SYM.map((s,i)=>{const y=Math.round(1500+rnd()*18000),ind=IND[i%8],t=TYP[i%11===0?2:i%5===0?1:0];const ch=(rnd()-.45)*.06,l=Math.round(y*(1+ch));
+    return{id:1000+i,symbol:s,name:s+" Holding Co.",industry:{code:ind[0],name:ind[1]},security_type:{code:t[0],name:t[1]},yesterday_close:y,open:y,high:Math.max(l,y)+Math.round(y*rnd()*.02),low:Math.min(l,y)-Math.round(y*rnd()*.02),last_price:l,close_price:Math.round((l+y)/2*(1+(rnd()-.5)*.004)),volume:Math.round(2e5+rnd()*4e7),trade_count:Math.round(50+rnd()*4000)}});
+  rows.forEach(r=>r.value=r.volume*r.last_price);
+  function tick(){rows.forEach(r=>{const d=(rnd()-.5)*.006,l=Math.max(1,Math.round(r.last_price*(1+d)));r.last_price=l;r.high=Math.max(r.high,l);r.low=Math.min(r.low,l);r.close_price=Math.round((l+r.close_price)/2);const v=Math.round(rnd()*2e5);r.volume+=v;r.value+=v*l;r.trade_count+=Math.round(rnd()*30)})}
+  const vol=r=>(r.high-r.low)/r.yesterday_close*100;
+  const hist=r=>{let p=r.yesterday_close,a=[];for(let i=29;i>=0;i--){p=Math.max(1,Math.round(p*(1+(rnd()-.5)*.05)));const d=new Date(Date.now()-i*864e5);a.push({trade_date:d.toISOString().slice(0,10),close:p,volume:Math.round(1e5+rnd()*3e7)})}a[29].close=r.close_price;return a};
+  const top=(a,k,n)=>[...a].sort((x,y)=>y[k]-x[k]).slice(0,n);
+  return async(path,qs)=>{
+    await new Promise(r=>setTimeout(r,120));
+    if(path==="/health")return{status:"ok",db:"ok",redis:"ok"};
+    if(path==="/market/industries")return IND.map(([code,name])=>({code,name}));
+    if(path==="/market/security-types")return TYP.map(([code,name])=>({code,name}));
+    if(path==="/market/rankings/top-value-symbols")return top(rows,"value",+qs.limit||10).map(r=>({id:r.id,symbol:r.symbol,name:r.name,industry:r.industry.name,value:r.value}));
+    if(path==="/market/rankings/top-value-industries"){const m={};rows.forEach(r=>m[r.industry.name]=(m[r.industry.name]||0)+r.value);return Object.entries(m).map(([name,value])=>({name,value})).sort((a,b)=>b.value-a.value).slice(0,+qs.limit||10)}
+    if(path==="/market/rankings/top-volatility")return rows.map(r=>({id:r.id,symbol:r.symbol,name:r.name,volatility:vol(r)})).sort((a,b)=>b.volatility-a.volatility).slice(0,+qs.limit||10);
+    if(path==="/market/instruments"){let a=rows.filter(r=>(!qs.industry||r.industry.code==qs.industry)&&(!qs.security_type||r.security_type.code==qs.security_type)&&(!qs.search||(r.symbol+r.name).includes(qs.search)));const p=+qs.page||1,s=+qs.page_size||15;return{total:a.length,page:p,page_size:s,items:a.slice((p-1)*s,p*s)}}
+    let m=path.match(/^\/market\/instruments\/(\d+)\/latest$/);if(m)return rows.find(r=>r.id==m[1]);
+    m=path.match(/^\/market\/instruments\/(\d+)\/history$/);if(m){const r=rows.find(r=>r.id==m[1]);if(!r)throw{status:404,message:"Instrument not found"};return hist(r).filter(x=>!qs.date_from||x.trade_date>=qs.date_from)}
+    throw{status:404,message:"Not found"};
+  };
+})();
+
+/* ---------- API client with JWT + refresh ---------- */
+async function raw(path,{method="GET",body,qs={},auth=true}={}){
+  const u=new URL(S.base+path,location.href);if(u.origin!==location.origin)throw new Error("Serve this dashboard from the Django server.");Object.entries(qs).forEach(([k,v])=>v!==""&&v!=null&&u.searchParams.set(k,v));
+  const h={"Content-Type":"application/json"};if(auth&&S.tok)h.Authorization="Bearer "+S.tok.access;
+  const r=await fetch(u,{method,headers:h,body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(15000),cache:"no-store",redirect:"error"});
+  const j=await r.json().catch(()=>null);
+  if(!r.ok)throw{status:r.status,message:(j&&(j.message||j.detail||(j.error&&j.error.message)))||r.statusText};
+  if(j===null&&r.status!==204)throw new Error("Invalid API response");return j;
+}
+let refreshFlight=null, epoch=0, viewSeq=0, detailSeq=0;
+function tokens(t){const access=t?.access??t?.access_token,refresh=t?.refresh??t?.refresh_token;if(typeof access!=="string")throw new Error("Unexpected token response");return {access,refresh};}
+async function api(path,opt={}){
+  const session=epoch, used=S.tok?.access;
+  if(S.mode==="demo")return Demo(path,opt.qs||{});
+  try{return await raw(path,opt)}catch(e){
+    if(session!==epoch)throw new Error("Session changed");
+    if(e.status!==401||opt.auth===false)throw e;
+    if(!S.tok?.refresh||opt._r){logout("Session expired");throw e;}
+    if(used===S.tok.access){
+      if(!refreshFlight){const old=S.tok.refresh;const flight=raw("/auth/refresh",{method:"POST",body:{refresh:old},auth:false}).then(t=>{if(session!==epoch)throw new Error("Session changed");S.tok=tokens(t);S.tok.refresh??=old;}).finally(()=>{if(refreshFlight===flight)refreshFlight=null});refreshFlight=flight;}
+      try{await refreshFlight}catch(err){if(session===epoch&&[401,403].includes(err.status))logout("Session expired");throw err;}
+    }
+    if(session!==epoch)throw new Error("Session changed");return api(path,{...opt,_r:true});
+  }
+}
+/* ---------- auth ---------- */
+async function login(demo){
+  if($("#go").disabled)return;$("#go").disabled=true;$("#demo").disabled=true;S.base="/api/v1";epoch++;$("#lerr").textContent="";
+  if(demo){S.mode="demo"}else{
+    S.mode="api";
+    try{S.tok=tokens(await raw("/auth/login",{method:"POST",body:{username:$("#u").value,password:$("#p").value},auth:false}))}
+    catch(e){$("#lerr").textContent=e.status?`Login failed: ${e.message}`:"Cannot reach the API. Check the base URL, that the server is running, and serve this file through Django.";S.mode=null;$("#go").disabled=false;$("#demo").disabled=false;return}
+  }
+  $("#p").value="";$("#go").disabled=false;$("#demo").disabled=false;enter();
+}
+function enter(){
+  S.page=1;S.items=[];$("#notice").hidden=true;$("#updated").textContent="Loading…";
+  $("#login").hidden=true;$("#app").hidden=false;$("#out").hidden=false;$("#cd").hidden=false;
+  $("#mode").textContent=S.mode==="demo"?"Demo data · synthetic":"Live API";
+  if(S.mode==="api")api("/auth/me").then(u=>{const e=$("#usr");e.textContent="👤 "+(u.username||u.email||"user");e.hidden=false}).catch(()=>{});
+  boot();
+}
+function logout(msg){
+  if(S.mode==="api"&&S.tok)raw("/auth/logout",{method:"POST",body:{refresh:S.tok.refresh}}).catch(()=>{});
+  epoch++;viewSeq++;detailSeq++;refreshFlight=null;S.mode=null;S.items=[];closeDetail();$("#tb").replaceChildren();for(const id of ["#r1","#r2","#r3","#kpis"])$(id).replaceChildren();
+  S.tok=null;clearInterval(S.timer);$("#app").hidden=true;$("#login").hidden=false;$("#out").hidden=true;$("#cd").hidden=true;$("#usr").hidden=true;$("#mode").textContent="";
+  if(msg)toast(msg);
+}
+$("#go").onclick=()=>login(false);$("#demo").onclick=()=>login(true);$("#out").onclick=()=>logout();
+$("#p").onkeydown=e=>{if(e.key==="Enter")login(false)};
+
+/* ---------- views ---------- */
+function rank(el,items,{name,sub,val,max,id}){
+  const m=Math.max(...items.map(x=>num(max(x))).filter(Number.isFinite),1e-9);
+  $(el).innerHTML=items.map((x,i)=>`<div class="rk ${id?"clk":""}" ${id?`tabindex="0" data-id="${esc(id(x))}"`:""}><span class="n">${i+1}</span><div><div class="nm" dir="auto">${esc(name(x))}</div><div class="sub" dir="auto">${esc(sub(x))}</div></div><div class="v">${val(x)}</div><div class="bar"><i style="width:${Math.max(0,Math.min(100,(num(max(x))||0)/m*100))}%"></i></div></div>`).join("")||'<div class="sk">No data</div>';
+}
+async function loadOverview(){
+ const seq=++viewSeq,session=epoch;
+  const [a,b,c]=await Promise.all([api("/market/rankings/top-value-symbols",{qs:{limit:10}}),api("/market/rankings/top-value-industries",{qs:{limit:10}}),api("/market/rankings/top-volatility",{qs:{limit:10}})]);
+  if(seq!==viewSeq||session!==epoch)return;
+  rank("#r1",a,{name:x=>x.symbol,sub:x=>x.industry||x.name,val:x=>cp(x.value),max:x=>x.value,id:x=>x.id});
+  rank("#r2",b,{name:x=>x.name,sub:x=>"industry",val:x=>cp(x.value),max:x=>x.value});
+  rank("#r3",c,{name:x=>x.symbol,sub:x=>x.name,val:x=>`<span class="${x.volatility>3?"dn":""}">${pct(x.volatility)}</span>`,max:x=>x.volatility,id:x=>x.id});
+  const tot=a.reduce((s,x)=>s+(Number.isFinite(num(x.value))?num(x.value):0),0);
+  $("#kpis").innerHTML=[["Top symbol",a[0]?.symbol??"–"],["Top industry",b[0]?.name??"–"],["Most volatile",c[0]?c[0].symbol+" · "+pct(c[0].volatility):"–"],["Top-10 value",cp(tot)]].map(([l,v])=>`<div class="card kpi"><span>${l}</span><b dir="auto">${esc(v)}</b></div>`).join("");
+}
+async function loadInstruments(){
+ const seq=++viewSeq,session=epoch;
+  const r=await api("/market/instruments",{qs:{page:S.page,page_size:S.size,search:S.q,industry:S.ind,security_type:S.typ}});
+  if(seq!==viewSeq||session!==epoch)return;
+  if(!Array.isArray(r.items))throw new Error("Unexpected instrument response");
+  S.items=r.items;$("#tb").innerHTML=r.items.map(x=>{const ch=ratio(num(x.last_price)-num(x.yesterday_close),x.yesterday_close);return`<tr class="r" tabindex="0" data-id="${esc(x.id)}"><td><b dir="auto">${esc(x.symbol)}</b><div class="sub" dir="auto">${esc(x.name)}</div></td><td>${esc(x.industry?.name)}</td><td><span class="tag">${esc(x.security_type?.name)}</span></td><td class="num">${nf(x.last_price)}</td><td class="num">${nf(x.close_price)}</td><td class="num ${ch>=0?"up":"dn"}">${pct(ch)}</td><td class="num">${cp(x.volume)}</td><td class="num">${cp(x.value)}</td></tr>`}).join("")||'<tr><td colspan="8" class="sk">No instruments match</td></tr>';
+  const pages=Math.max(1,Math.ceil(r.total/r.page_size));
+  $("#pinfo").textContent=`${r.total} instruments · page ${r.page} of ${pages}`;$("#pv").disabled=S.page<=1;$("#nx").disabled=S.page>=pages;
+}
+async function openDetail(id){
+  const seq=++detailSeq,session=epoch;$("#dr").hidden=false;$("#dst").replaceChildren();$("#dhr").textContent="";$("#dr").classList.add("open");S.cur=id;$("#dh").textContent="Loading…";$("#ds").textContent="";$("#spark").innerHTML="";
+  try{
+    const [l,h]=await Promise.all([api(`/market/instruments/${id}/latest`),api(`/market/instruments/${id}/history`,{qs:{date_from:new Date(Date.now()-$("#hr").value*864e5).toISOString().slice(0,10),page_size:100}})]);
+    if(seq!==detailSeq||session!==epoch)return;
+    $("#dh").textContent=l.symbol;$("#ds").textContent=`${l.name} · ${l.industry?.name??""}`;
+    $("#dst").innerHTML=[["Last",nf(l.last_price)],["Close",nf(l.close_price)],["Open",nf(l.open)],["Prev close",nf(l.yesterday_close)],["High",nf(l.high)],["Low",nf(l.low)],["Volume",cp(l.volume)],["Value",cp(l.value)],["Trades",nf(l.trade_count??0)],["Volatility",pct(ratio(num(l.high)-num(l.low),l.yesterday_close))]].map(([a,b])=>`<div><span>${a}</span><b>${b}</b></div>`).join("");
+    spark((Array.isArray(h)?h:h.items||[]).map(x=>({trade_date:x.trade_date,close:+(x.close??x.close_price??x.last??NaN)})).filter(x=>x.trade_date&&Number.isFinite(x.close)).sort((a,b)=>String(a.trade_date).localeCompare(String(b.trade_date))));
+  }catch(e){if(seq===detailSeq&&session===epoch){$("#dh").textContent="Failed to load";toast(e.message||"Error")}}
+}
+function spark(h){
+  if(!h.length){$("#spark").innerHTML='<div class="sk">No history</div>';return}
+  const W=440,H=170,p=8,v=h.map(x=>x.close),mn=Math.min(...v),mx=Math.max(...v),X=i=>p+i*(W-2*p)/Math.max(1,h.length-1),Y=y=>H-p-(y-mn)/Math.max(1,mx-mn)*(H-2*p);
+  const d=v.map((y,i)=>(i?"L":"M")+X(i).toFixed(1)+" "+Y(y).toFixed(1)).join(" ");
+  const up=v[v.length-1]>=v[0],c=up?"var(--up)":"var(--dn)";
+  $("#spark").innerHTML=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Closing price history"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c}" stop-opacity=".25"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></linearGradient></defs><path d="${d} L${X(v.length-1)} ${H} L${X(0)} ${H}Z" fill="url(#g)"/><path d="${d}" fill="none" stroke="${c}" stroke-width="2" stroke-linejoin="round"/></svg>`;
+  $("#dhr").textContent=`${h[0].trade_date} → ${h[h.length-1].trade_date}`;
+}
+function closeDetail(){detailSeq++;S.cur=null;$("#dr").classList.remove("open");$("#dr").hidden=true;}
+$("#dx").onclick=closeDetail;
+document.addEventListener("keydown",e=>e.key==="Escape"&&closeDetail());
+document.addEventListener("click",e=>{const t=e.target.closest("[data-id]");if(t&&S.mode)openDetail(t.dataset.id)});
+
+/* ---------- tabs, filters, refresh ---------- */
+function tab(t){S.tab=t;$$(".tab").forEach(b=>b.setAttribute("aria-selected",b.dataset.t===t));$("#overview").hidden=t!=="overview";$("#instruments").hidden=t!=="instruments";if(location.hash!=="#"+t)location.hash=t;refresh()}
+$$(".tab").forEach(b=>b.onclick=()=>tab(b.dataset.t));
+addEventListener("hashchange",()=>{const t=location.hash.slice(1);if(!$("#app").hidden&&["overview","instruments"].includes(t)&&t!==S.tab)tab(t)});
+let dq;$("#q").oninput=e=>{clearTimeout(dq);dq=setTimeout(()=>{S.q=e.target.value;S.page=1;refresh()},250)};
+$("#fi").onchange=e=>{S.ind=e.target.value;S.page=1;refresh()};
+$("#ft").onchange=e=>{S.typ=e.target.value;S.page=1;refresh()};
+$("#pv").onclick=()=>{S.page--;refresh()};$("#nx").onclick=()=>{S.page++;refresh()};
+
+async function health(){
+  const el=$("#health");
+  try{const h=await api("/health",{auth:false});el.className="pill ok";el.lastChild.textContent=S.mode==="demo"?"Demo health":"API reachable"}
+  catch(e){el.className="pill bad";el.lastChild.textContent="API down"}
+}
+async function refresh(){
+  if(!S.mode)return;const session=epoch;S.cd=30;
+  try{await (S.tab==="overview"?loadOverview():loadInstruments());if(session===epoch){$("#notice").hidden=true;$("#updated").textContent="Fetched "+new Date().toLocaleTimeString()+" · not a data timestamp";}}catch(e){if(session===epoch){$("#notice").textContent="Refresh failed; displayed data may be stale. "+(e.message||"Request failed");$("#notice").hidden=false;}}
+  if(session===epoch)health();
+}
+async function boot(){
+ const session=epoch;
+  const [i,t]=await Promise.all([api("/market/industries"),api("/market/security-types")]).catch(()=>[[],[]]);
+  if(session!==epoch)return;
+  $("#fi").innerHTML='<option value="">All industries</option>'+i.map(x=>`<option value="${esc(x.code)}">${esc(x.name)}</option>`).join("");
+  $("#ft").innerHTML='<option value="">All security types</option>'+t.map(x=>`<option value="${esc(x.code)}">${esc(x.name)}</option>`).join("");
+  const h=location.hash.slice(1);tab(["overview","instruments"].includes(h)?h:"overview");
+  clearInterval(S.timer);
+  S.timer=setInterval(()=>{S.cd--;$("#cd").textContent=`refresh in ${S.cd}s`;if(S.cd<=0&&!document.hidden)refresh()},1000);
+}
+/* ---------- session restore, market clock, export ---------- */
+$("#b").value="/api/v1";
+function mkt(){ $("#mkt").textContent="Tehran · "+new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Tehran",weekday:"short",hour:"2-digit",minute:"2-digit"}).format(new Date()); }
+$("#manual").onclick=refresh;
+document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.matches("[data-id]"))openDetail(e.target.dataset.id)});
+mkt();setInterval(mkt,30000);
+$("#ps").onchange=e=>{S.size=+e.target.value;S.page=1;refresh()};
+$("#hr").onchange=()=>S.cur&&openDetail(S.cur);
+$("#csv").onclick=()=>{
+  const it=S.items||[];if(!it.length)return toast("Nothing to export");
+  const c=["symbol","name","industry","security_type","last_price","close_price","yesterday_close","high","low","volume","value"];
+  const L=[c.join(",")].concat(it.map(x=>c.map(k=>'"'+String((k==="industry"||k==="security_type"?x[k]?.name:x[k])??"").replace(/^[\s]*[=+@-]/,m=>"'"+m).replace(/"/g,'""')+'"').join(",")));
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+L.join("\n")],{type:"text/csv"}));a.download="instruments.csv";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+};
+</script>
+</body>
+</html>
