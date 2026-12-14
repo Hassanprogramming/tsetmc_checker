@@ -1,0 +1,11 @@
+# Explicit, localhost-only port publication for Phase 1 local development.
+services:
+  db:
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+  redis:
+    ports:
+      - "127.0.0.1:${REDIS_PORT:-6379}:6379"
+  api:
+    ports:
+      - "127.0.0.1:${API_PORT:-8000}:8000"

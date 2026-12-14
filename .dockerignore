@@ -1,0 +1,15 @@
+.git
+.agents
+.aws
+.codex
+.env
+.env.*
+.venv
+__pycache__
+*.py[cod]
+.pytest_cache
+.mypy_cache
+.ruff_cache
+.coverage
+staticfiles
+*.sqlite3

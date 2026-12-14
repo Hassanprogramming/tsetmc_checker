@@ -1,0 +1,58 @@
+[project]
+name = "arman-sarmaye"
+version = "0.1.0"
+description = "Async TSETMC market watch and analytics service"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "django>=5.2,<5.3",
+    "django-ninja>=1.8,<2",
+    "pydantic-settings>=2.10,<3",
+    "psycopg[binary]>=3.2,<4",
+    "redis>=6,<8",
+    "structlog>=25,<27",
+    "gunicorn>=23,<26",
+    "uvicorn>=0.35,<1",
+    "uvicorn-worker>=0.3,<1",
+]
+
+[dependency-groups]
+dev = [
+    "ruff>=0.12,<1",
+    "mypy>=1.17,<2",
+    "django-stubs>=5.2,<5.3",
+    "pytest>=8.4,<10",
+    "pytest-django>=4.11,<5",
+    "pytest-asyncio>=1,<2",
+    "httpx>=0.28,<1",
+    "respx>=0.22,<1",
+    "factory-boy>=3.3,<4",
+]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+extend-exclude = [".venv", "**/migrations/*"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "ASYNC", "DJ", "RUF"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+plugins = ["mypy_django_plugin.main"]
+exclude = ["^\\.venv/", "migrations/"]
+
+[tool.django-stubs]
+django_settings_module = "core.settings.test"
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "core.settings.test"
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+addopts = "--strict-config --strict-markers -ra"
+filterwarnings = ["error"]
+markers = ["integration: requires a live PostgreSQL 16 and Redis 7"]

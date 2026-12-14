@@ -1,0 +1,39 @@
+"""Typed configuration; process variables take precedence over .env."""
+
+from pathlib import Path
+from typing import Literal
+from urllib.parse import urlparse
+
+from pydantic import Field, SecretStr, field_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+
+
+class Environment(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=BASE_DIR / ".env", env_file_encoding="utf-8", extra="ignore"
+    )
+
+    django_secret_key: SecretStr = SecretStr("")
+    django_allowed_hosts: str = "localhost,127.0.0.1,[::1]"
+    django_log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
+    postgres_db: str = "arman_sarmaye"
+    postgres_user: str = "arman"
+    postgres_password: SecretStr = SecretStr("")
+    postgres_host: str = "localhost"
+    postgres_port: int = Field(default=5432, ge=1, le=65535)
+    redis_url: SecretStr = SecretStr("redis://localhost:6379/0")
+    health_timeout_seconds: float = Field(default=2.0, gt=0, le=30)
+
+    @field_validator("redis_url")
+    @classmethod
+    def validate_redis_url(cls, value: SecretStr) -> SecretStr:
+        parsed = urlparse(value.get_secret_value())
+        if parsed.scheme not in {"redis", "rediss"} or not parsed.hostname:
+            raise ValueError("REDIS_URL must be a redis:// or rediss:// URL with a host")
+        return value
+
+    @property
+    def allowed_hosts(self) -> list[str]:
+        return [host.strip() for host in self.django_allowed_hosts.split(",") if host.strip()]

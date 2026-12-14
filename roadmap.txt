@@ -1,0 +1,25 @@
+arman_sarmaye project
+
+
+python/django/drf/django-ninja
+postgresql
+celery worker/ dajngo celery beat
+redis
+jwt athentication
+docker/docker compose/nginx
+
+
+recommended pattern: beahaviral(strategy pattern) repo pattern ---- (two instance(kind of proxy provider))
+
+artichecture = layered and clean artichecture
+
+db = postgresql
+
+*** using the django and django jinja (async)
+
+initialize the whole monitoring system (prometheus/grafana) ---- (in further while it will have time init the elk stack)
+
+intialise the celery and celery beat services on os (or find out the best way and best practice)
+
+
+period task (using celery beats to sqeual thew receiving the data)
