@@ -13,6 +13,10 @@ dependencies = [
     "gunicorn>=23,<26",
     "uvicorn>=0.35,<1",
     "uvicorn-worker>=0.3,<1",
+    "httpx>=0.28,<1",
+    "tenacity>=9,<10",
+    "celery[redis]>=5.5,<6",
+    "django-celery-beat>=2.8,<3",
 ]
 
 [dependency-groups]
@@ -20,6 +24,7 @@ dev = [
     "ruff>=0.12,<1",
     "mypy>=1.17,<2",
     "django-stubs>=5.2,<5.3",
+    "celery-types>=0.23,<1",
     "pytest>=8.4,<10",
     "pytest-django>=4.11,<5",
     "pytest-asyncio>=1,<2",

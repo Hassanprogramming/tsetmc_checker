@@ -133,9 +133,67 @@ class TradingHoliday:
         validate_text(self.description, "holiday description", 512, blank=True)
 
 
-# A provider observation contains its instrument and reference data. IDs may be
-# absent before persistence; adapters must not expose ORM objects to providers.
-type MarketWatchRow = MarketSnapshot
+@dataclass(frozen=True, slots=True, kw_only=True)
+class MarketWatchRow:
+    ins_code: str
+    isin: str
+    symbol: str
+    name: str
+    industry_code: str
+    industry_name: str
+    security_type_code: str
+    security_type_name: str
+    trade_date: date
+    open: Decimal
+    high: Decimal
+    low: Decimal
+    last_price: Decimal
+    close_price: Decimal
+    yesterday_close: Decimal
+    volume: int
+    value: Decimal
+    trade_count: int
+
+    def __post_init__(self) -> None:
+        self.instrument()
+        validate_date(self.trade_date)
+        validate_prices(
+            self.open,
+            self.high,
+            self.low,
+            last_price=self.last_price,
+            close_price=self.close_price,
+            yesterday_close=self.yesterday_close,
+        )
+        validate_decimal(self.value, "value", 30, 0)
+        validate_count(self.volume, "volume")
+        validate_count(self.trade_count, "trade_count")
+
+    def instrument(self) -> Instrument:
+        return Instrument(
+            ins_code=self.ins_code,
+            isin=self.isin,
+            symbol=self.symbol,
+            name=self.name,
+            industry=Industry(code=self.industry_code, name=self.industry_name),
+            security_type=SecurityType(code=self.security_type_code, name=self.security_type_name),
+        )
+
+    def snapshot(self, fetched_at: datetime) -> MarketSnapshot:
+        return MarketSnapshot(
+            instrument=self.instrument(),
+            trade_date=self.trade_date,
+            fetched_at=fetched_at,
+            open=self.open,
+            high=self.high,
+            low=self.low,
+            last_price=self.last_price,
+            close_price=self.close_price,
+            yesterday_close=self.yesterday_close,
+            volume=self.volume,
+            value=self.value,
+            trade_count=self.trade_count,
+        )
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -146,3 +204,9 @@ class RankingEntry:
     def __post_init__(self) -> None:
         if not isinstance(self.score, Decimal) or not self.score.is_finite() or self.score < 0:
             raise DomainValidationError("ranking score must be a finite nonnegative Decimal")
+
+
+class MarketWatchBatch(list[MarketWatchRow]):
+    def __init__(self, rows: list[MarketWatchRow], received: int) -> None:
+        super().__init__(rows)
+        self.received = received

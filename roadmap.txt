@@ -9,6 +9,9 @@ jwt athentication
 docker/docker compose/nginx
 
 
+create vm (ubuntu-server-26) --- install the requirements and start deployments
+
+
 recommended pattern: beahaviral(strategy pattern) repo pattern ---- (two instance(kind of proxy provider))
 
 artichecture = layered and clean artichecture

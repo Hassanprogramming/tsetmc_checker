@@ -275,3 +275,30 @@ native async probes; structlog provides the required JSON pipeline; Gunicorn,
 Uvicorn and uvicorn-worker provide ASGI process/worker management. Celery,
 django-celery-beat, JWT and metrics dependencies will be added when their
 implementations enter scope.
+
+## Phases 3–5 operation
+
+- Ingestion polls the CDN `GetMarketWatch` JSON endpoint, resolves static
+  classifications and per-market trade dates, validates rows, and skips malformed
+  observations. Network/timeouts/5xx are retried; invalid data and 4xx are not.
+- The CDN could not be reached during development. `tests/fixtures/market_watch.json`
+  has synthetic values using the [verified wire field mapping](https://github.com/behnamhatami/stock/blob/master/crawler/helper.py).
+  Unknown classification names retain the provider code rather than inventing a name.
+- `MARKET_PROVIDER=fixture` selects offline input; update its explicit trade dates
+  for today's session. Stale feed dates never persist. A completed ingest upserts
+  classifications, instruments, snapshots and daily closes, then invokes analytics.
+- Trading days default to Saturday–Wednesday, minus stored holidays. Set
+  `TRADING_WEEKEND` using Python weekday numbers (Thu=3, Fri=4). The ingest window
+  includes 08:55 and 18:05 Tehran. `TRADING_SESSION_ENDS` maps security type codes
+  to session closes (300=12:30, 305=18:00; unknown groups default to 12:30).
+- `uv run python manage.py seed_holidays holidays.csv` accepts `date,description`
+  columns or a JSON array of ISO dates / objects with date and description.
+- Run `uv run python manage.py migrate`, then start workers with
+  `DJANGO_SETTINGS_MODULE=core.settings.development uv run celery -A core.celery:app worker -l INFO`
+  and beat with the same prefix plus `beat -l INFO`. Ingest runs every
+  `INGEST_INTERVAL_SECONDS` (30 by default), reconciliation at 18:10 Tehran,
+  retention at 02:00. `SNAPSHOT_RETENTION_DAYS` defaults to 7.
+- Ingest/reconciliation/retention share a 150-second owner-token Redis lock.
+  Tasks have 100/120-second soft/hard limits; failed batches can be retried
+  idempotently. Repository calls are atomic individually; ingest is not a single
+  database transaction. A ranking failure can be retried without duplicating data.

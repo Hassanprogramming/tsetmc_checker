@@ -15,3 +15,11 @@ class EntityNotFound(DomainError):
 
 class EntityConflict(DomainError):
     """An entity with the same unique identity already exists."""
+
+
+class ProviderError(DomainError):
+    """A provider response is unusable; retrying unchanged data will not help."""
+
+
+class TransientProviderError(ProviderError):
+    """A network failure or upstream server error can be retried."""

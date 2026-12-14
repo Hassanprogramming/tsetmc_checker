@@ -25,6 +25,29 @@ class Environment(BaseSettings):
     postgres_port: int = Field(default=5432, ge=1, le=65535)
     redis_url: SecretStr = SecretStr("redis://localhost:6379/0")
     health_timeout_seconds: float = Field(default=2.0, gt=0, le=30)
+    market_provider: Literal["tsetmc", "fixture"] = "tsetmc"
+    market_fixture_path: Path = BASE_DIR / "tests/fixtures/market_watch.json"
+    tsetmc_base_url: str = "https://cdn.tsetmc.com/api"
+    ingest_interval_seconds: int = Field(default=30, ge=10, le=3600)
+    snapshot_retention_days: int = Field(default=7, ge=1)
+    trading_weekend: str = "3,4"
+    trading_session_ends: dict[str, str] = {"300": "12:30", "305": "18:00"}
+
+    @field_validator("trading_weekend")
+    @classmethod
+    def validate_weekend(cls, value: str) -> str:
+        if not value or any(part not in {str(n) for n in range(7)} for part in value.split(",")):
+            raise ValueError("TRADING_WEEKEND must contain weekday numbers 0-6")
+        return value
+
+    @field_validator("trading_session_ends")
+    @classmethod
+    def validate_sessions(cls, value: dict[str, str]) -> dict[str, str]:
+        from datetime import time
+
+        for end in value.values():
+            time.fromisoformat(end)
+        return value
 
     @field_validator("redis_url")
     @classmethod
