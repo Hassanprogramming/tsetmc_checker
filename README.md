@@ -312,3 +312,18 @@ implementations enter scope.
   serialize as strings. Cache misses compute/repopulate; cache failure still
   permits database fallback. Metrics are deferred because prometheus-client
   was not installed in the existing project environment.
+- Authentication uses HS256 access/refresh JWTs. `JWT_SECRET_KEY` uses the Django
+  signing key when empty; access/refresh TTLs are `JWT_ACCESS_TTL_SECONDS=300`
+  and `JWT_REFRESH_TTL_SECONDS=86400`. Create a user with
+  `uv run python manage.py createsuperuser`, then POST username/password to
+  `/api/v1/auth/login`. Send `Authorization: Bearer <access>` for protected routes.
+- Login atomically replaces `active_sid:{user_id}` and its refresh JTI in Redis.
+  Every authenticated request checks the SID and user activity. Refresh accepts
+  `{refresh}`, atomically rotates its JTI with the same SID, and rejects reuse.
+  Logout deletes only the matching session. Redis outages return 503 and fail closed.
+- Instrument/history pagination returns `{items,total,page,page_size}` with
+  page sizes 1–100. History reads daily closings; ranking limits are 1–100.
+  Monetary API values are JSON strings for precision. Only login, refresh and
+  health are public; development docs/schema also require an access bearer token.
+- Run `make check` for hermetic checks and `make test-integration` with services
+  running for PostgreSQL, Redis, JWT and API integration coverage.

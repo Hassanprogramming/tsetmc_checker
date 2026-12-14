@@ -6,7 +6,7 @@ from time import perf_counter
 from uuid import uuid4
 
 import structlog
-from django.http import HttpRequest, HttpResponse
+from django.http import HttpRequest, HttpResponse, JsonResponse
 from django.utils.decorators import async_only_middleware
 
 logger = structlog.stdlib.get_logger(__name__)
@@ -24,6 +24,20 @@ def RequestContextMiddleware(
         started = perf_counter()
         try:
             response = await get_response(request)
+            if response.status_code == 405:
+                allowed = response.headers.get("Allow")
+                response = JsonResponse(
+                    {
+                        "error": {
+                            "code": "method_not_allowed",
+                            "message": "Method not allowed",
+                            "request_id": request_id,
+                        }
+                    },
+                    status=405,
+                )
+                if allowed:
+                    response["Allow"] = allowed
             response["X-Request-ID"] = request_id
             await logger.ainfo(
                 "http_request_completed",

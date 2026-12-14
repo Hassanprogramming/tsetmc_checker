@@ -20,7 +20,9 @@ from market.domain.protocols import (
 )
 
 if TYPE_CHECKING:
+    from identity.application.auth import Authentication
     from market.application.ingest import IngestMarketData, PruneOldSnapshots, ReconcileDailyClosing
+    from market.application.queries import MarketQueries
     from market.application.rankings import ComputeRankings, GetRankings
     from market.domain.calendar import TradingCalendar
 
@@ -154,3 +156,31 @@ def build_get_rankings() -> "GetRankings":
     from market.application.rankings import GetRankings
 
     return GetRankings(*ranking_dependencies())
+
+
+def build_authentication() -> "Authentication":
+    from core.infrastructure.clock import SystemClock
+    from identity.application.auth import Authentication
+    from identity.infrastructure.passwords import DjangoPasswordVerifier
+    from identity.infrastructure.sessions import RedisSessionStore
+    from identity.infrastructure.tokens import JWTCodec
+
+    clock = SystemClock()
+    return Authentication(
+        build_user_repository(),
+        DjangoPasswordVerifier(),
+        JWTCodec(settings.JWT_SECRET_KEY or settings.SECRET_KEY, clock),
+        RedisSessionStore(settings.REDIS_URL),
+        clock,
+        settings.JWT_ACCESS_TTL_SECONDS,
+        settings.JWT_REFRESH_TTL_SECONDS,
+    )
+
+
+def build_market_queries() -> "MarketQueries":
+    from market.application.queries import MarketQueries
+
+    repos = build_market_repositories()
+    return MarketQueries(
+        repos.instruments, repos.snapshots, repos.closings, repos.industries, repos.security_types
+    )

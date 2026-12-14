@@ -69,6 +69,7 @@ LOGGING = logging_config(env.django_log_level)
 APPEND_SLASH = False
 SECURE_CONTENT_TYPE_NOSNIFF = True
 X_FRAME_OPTIONS = "DENY"
+CSRF_FAILURE_VIEW = "api.errors.csrf_failure"
 
 MARKET_PROVIDER = env.market_provider
 MARKET_FIXTURE_PATH = env.market_fixture_path
@@ -77,6 +78,9 @@ TRADING_WEEKEND = frozenset(int(day) for day in env.trading_weekend.split(","))
 TRADING_SESSION_ENDS = env.trading_session_ends
 SNAPSHOT_RETENTION_DAYS = env.snapshot_retention_days
 RANKING_CACHE_TTL = env.ranking_cache_ttl
+JWT_SECRET_KEY = env.jwt_secret_key.get_secret_value()
+JWT_ACCESS_TTL_SECONDS = env.jwt_access_ttl_seconds
+JWT_REFRESH_TTL_SECONDS = env.jwt_refresh_ttl_seconds
 CELERY_BROKER_URL = REDIS_URL
 CELERY_TIMEZONE = TIME_ZONE
 CELERY_ENABLE_UTC = True

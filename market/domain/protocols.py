@@ -48,6 +48,9 @@ class InstrumentRepository(Protocol):
 
 
 class SnapshotRepository(Protocol):
+    async def latest_for(self, instrument_ids: Sequence[int]) -> dict[int, MarketSnapshot]:
+        """Fetch latest quotes for a page of instruments in one query."""
+
     async def upsert(self, items: Sequence[MarketSnapshot]) -> int:
         """Upsert by (instrument, UTC 30s bucket); return unique keys written.
 

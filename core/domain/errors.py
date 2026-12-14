@@ -27,3 +27,11 @@ class TransientProviderError(ProviderError):
 
 class CacheUnavailable(DomainError):
     """A cache operation failed transiently."""
+
+
+class Unauthorized(DomainError):
+    """Credentials, tokens, or the active session are invalid."""
+
+
+class ServiceUnavailable(DomainError):
+    """A required security dependency cannot be reached; fail closed."""

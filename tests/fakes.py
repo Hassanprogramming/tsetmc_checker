@@ -139,6 +139,14 @@ class FakeInstrumentRepository:
 class FakeSnapshotRepository:
     store: FakeMarketStore
 
+    async def latest_for(self, instrument_ids: Sequence[int]) -> dict[int, MarketSnapshot]:
+        found: dict[int, MarketSnapshot] = {}
+        for pk in instrument_ids:
+            snapshot = await self.latest(pk)
+            if snapshot is not None:
+                found[pk] = snapshot
+        return found
+
     def refreshed(self, item: MarketSnapshot) -> MarketSnapshot:
         return replace(item, instrument=self.store.instrument(item.instrument.ins_code))
 

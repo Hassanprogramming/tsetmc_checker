@@ -33,6 +33,17 @@ class Environment(BaseSettings):
     trading_weekend: str = "3,4"
     trading_session_ends: dict[str, str] = {"300": "12:30", "305": "18:00"}
     ranking_cache_ttl: int = Field(default=60, ge=1)
+    jwt_secret_key: SecretStr = SecretStr("")
+    jwt_access_ttl_seconds: int = Field(default=300, ge=30, le=3600)
+    jwt_refresh_ttl_seconds: int = Field(default=86400, ge=3601, le=2592000)
+
+    @field_validator("jwt_secret_key")
+    @classmethod
+    def validate_jwt_key(cls, value: SecretStr) -> SecretStr:
+        secret = value.get_secret_value()
+        if secret and len(secret) < 32:
+            raise ValueError("JWT_SECRET_KEY must contain at least 32 characters")
+        return value
 
     @field_validator("trading_weekend")
     @classmethod

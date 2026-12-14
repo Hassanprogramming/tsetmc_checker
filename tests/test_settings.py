@@ -48,7 +48,7 @@ def test_production_configuration_fails_closed(overrides: dict[str, str], valid:
         assert b"ImproperlyConfigured" in result.stderr
 
 
-def test_development_docs_and_schema_are_served() -> None:
+def test_development_docs_and_schema_require_authentication() -> None:
     program = """
 import asyncio
 import django
@@ -57,11 +57,9 @@ from django.test import AsyncClient
 async def check_docs():
     client = AsyncClient()
     docs = await client.get('/api/v1/docs')
-    assert docs.status_code == 200, docs.status_code
-    assert b'SwaggerUIBundle' in docs.content
+    assert docs.status_code == 401, docs.status_code
     schema = await client.get('/api/v1/openapi.json')
-    assert schema.status_code == 200
-    assert '/api/v1/health' in schema.json()['paths']
+    assert schema.status_code == 401
 asyncio.run(check_docs())
 """
     result = subprocess.run(

@@ -239,6 +239,15 @@ def snapshot_dates(
 
 
 class DjangoSnapshotRepository:
+    async def latest_for(self, instrument_ids: Sequence[int]) -> dict[int, entities.MarketSnapshot]:
+        rows = (
+            self._queryset()
+            .filter(instrument_id__in=instrument_ids)
+            .order_by("instrument_id", "-fetched_at", "-id")
+            .distinct("instrument_id")
+        )
+        return {row.instrument_id: to_snapshot(row) async for row in rows}
+
     @staticmethod
     def _queryset() -> QuerySet[models.MarketSnapshot]:
         return models.MarketSnapshot.objects.select_related(*SNAPSHOT_RELATIONS)
